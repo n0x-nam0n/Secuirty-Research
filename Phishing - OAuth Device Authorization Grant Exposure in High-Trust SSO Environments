@@ -1,0 +1,126 @@
+OAuth Device Authorization Grant Exposure in High-Trust SSO Environments
+Security Research Report
+Overview
+
+This document presents a security analysis of an OAuth 2.0 authorization server exposing the Device Authorization Grant (urn:ietf:params:oauth:grant-type:device_code) via its OpenID Connect discovery metadata.
+
+The research focuses on the security implications of enabling device flow in a browser-based, high-trust Single Sign-On (SSO) environment, particularly in relation to known OAuth token phishing and social engineering attack patterns.
+
+This work was submitted through a responsible disclosure program and was classified as out of scope due to reliance on social engineering and absence of an executed proof-of-concept exploit.
+
+Scope & Methodology
+Scope
+
+The analysis was limited to publicly accessible identity configuration surfaces associated with:
+
+partner-sso.anthropic.com
+OpenID Connect discovery document (/.well-known/openid-configuration)
+Advertised OAuth 2.0 grant types
+
+No authenticated access, internal systems, partner data, or non-public endpoints were accessed or required.
+
+No attempt was made to interact with real user accounts, initiate authentication flows against users, or perform exploitation against live systems.
+
+Methodology
+
+This research was conducted using passive and standards-based security analysis techniques:
+
+Review of OpenID Connect discovery metadata (RFC 8414)
+Analysis of supported OAuth grant types
+Threat modeling based on OAuth 2.0 Device Authorization Grant (RFC 8628)
+Mapping known OAuth phishing and token interception patterns (e.g., MITRE ATT&CK T1528)
+
+No device authorization requests were executed, no tokens were requested or obtained, and no authentication flows were completed.
+
+Limitations
+
+This analysis does not include:
+
+Demonstrated exploitation of the device authorization flow
+Proof of token issuance under adversarial conditions
+Validation of client-specific misconfiguration beyond publicly observable metadata
+
+Findings should therefore be interpreted as security risk analysis and threat modeling, not confirmed exploitation.
+
+Observed Configuration
+
+The OpenID Connect discovery document for the authorization server indicates support for the following OAuth 2.0 grant type:
+
+urn:ietf:params:oauth:grant-type:device_code
+
+This indicates that the OAuth 2.0 Device Authorization Grant is enabled at the identity provider level.
+
+Security Considerations
+
+The OAuth 2.0 Device Authorization Grant (RFC 8628) is designed for devices with limited input capabilities, such as:
+
+Smart TVs
+Command-line applications
+IoT devices
+
+When deployed in browser-centric, high-trust SSO environments, this flow introduces a known class of risk: user-mediated authorization via verification codes that can be socially engineered.
+
+Key Risk Factors
+Users are required to manually enter a verification code
+Authorization occurs entirely within trusted provider-hosted interfaces
+No attacker-controlled login page is required
+The flow can be abused through social engineering rather than technical exploitation
+Threat Scenario (Theoretical Model)
+
+In a conceptual attack scenario, an attacker could initiate a device authorization request and obtain a user verification code from the authorization server.
+
+The attacker could then attempt to socially engineer a legitimate user into entering this code at the official verification endpoint.
+
+If the user completes authentication and approves the request, the attacker may be issued an OAuth access token associated with the user’s session, depending on granted scopes and configuration.
+
+No proof-of-concept exploitation was performed, and no tokens were obtained during this research.
+
+Bug Bounty Submission Outcome
+
+This finding was submitted to a responsible disclosure program and classified as:
+
+Out of scope
+Social engineering-based attack class
+Lacking a working proof-of-concept exploit
+
+The review noted that:
+
+OIDC metadata alone does not demonstrate exploitable misconfiguration
+The attack chain relies on user interaction
+No token issuance or end-to-end exploitation was demonstrated
+Security Insight
+
+This research highlights a broader security consideration in OAuth deployments:
+
+The presence of a legitimate authentication flow can still introduce risk when combined with social engineering, even if the underlying protocol is correctly implemented.
+
+Organizations using OAuth device flows in high-trust environments should evaluate:
+
+Whether device authorization is necessary for browser-based SSO clients
+Whether additional phishing resistance controls are required
+Whether user-facing authorization flows can be abused through code relay attacks
+Potential Mitigations
+
+Relevant mitigations may include:
+
+Restricting device authorization grant usage to approved client types (RFC 8628 §5.1)
+Implementing phishing-resistant authorization patterns (e.g., Pushed Authorization Requests - RFC 9126)
+Adding contextual and risk-based authentication checks during device approval
+Limiting device code lifetime and tightening polling constraints
+Binding authorization requests to device or session context where possible
+Key Takeaway
+
+This case demonstrates the importance of distinguishing between:
+
+Protocol-compliant behavior
+Real-world abuse potential through human interaction
+
+Not all valid OAuth flows are appropriate for all authentication environments, particularly high-trust SSO systems where user deception risk is elevated.
+
+Disclaimer
+
+This research was conducted using publicly available configuration data and passive analysis techniques only.
+
+No unauthorized access, authentication attempts, or exploitation of live systems was performed.
+
+This document is intended strictly for educational and defensive security purposes.
