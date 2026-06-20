@@ -1,0 +1,76 @@
+Summary
+The application at https://watchdocs.indriverapp.com does not implement clickjacking protections such as X-Frame-Options or Content-Security-Policy: frame-ancestors.
+As a result, the page can be embedded in a cross-origin iframe and overlaid with a decoy interface, allowing an attacker to trick users into interacting with the Google OAuth sign-in element (authclient=google) without their awareness.
+This enables UI redressing attacks against the authentication entry point of the application.
+Steps to Reproduce
+Create a local HTML file with the following content:
+<!DOCTYPE html>
+Code
+•
+212 Bytes
+
+
+
+
+<html>
+<head>
+  <title>Clickjacking PoC</title>
+  <style>
+    iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1200px;
+      height: 800px;
+      opacity: 0.01;
+      z-index: 2;
+    }
+button {
+position: absolute;
+top: 320px;
+left: 900px;
+z-index: 1;
+}
+</style>
+Code
+•
+504 Bytes
+
+
+
+
+</head>
+<body>
+  <button>Verify Account</button>
+  <iframe src="https://watchdocs.indriverapp.com/"></iframe>
+</body>
+</html>
+Open the file in a browser
+Observe that the target application loads inside the iframe
+The Google OAuth sign-in element is positioned beneath the decoy button and can be triggered via user click
+Observed Security Issue
+No X-Frame-Options header is present
+No Content-Security-Policy: frame-ancestors directive is present
+The page can be embedded cross-origin without restriction
+Impact
+Impact
+An attacker can embed watchdocs.indriverapp.com in an invisible iframe and position it behind a deceptive UI element on a malicious page.
+Concrete attack scenario: An attacker sends a phishing link to an inDrive employee with the message "Your account needs re-verification — click below to confirm." The linked page displays a "Claim Your Prize" or "Verify Account" button positioned directly over the Google "Sign in with Google" button on the transparently framed watchdocs page. When the employee clicks, they unknowingly initiate Google OAuth authentication for the attacker's registered application, potentially granting the attacker an OAuth token scoped to the victim's Google account data. The victim sees no indication they interacted with watchdocs or triggered an OAuth flow.
+The application appears to be an internal inDrive operations tool (robots: noindex, multi-language inDrive branding), making inDrive employees the realistic target population — a population with access to internal systems and elevated trust within the organization. Because no framing restriction exists at the origin level, any sensitive post-login action on the application (document review, approvals, submissions) is equally exposed to the same attack pattern without requiring additional research.
+Suggested Remediation
+Content-Security-Policy: frame-ancestors 'none'
+Or at minimum: X-Frame-Options: DENY
+Supporting Evidence
+watchdocs.indriverapp.com returns HTTP 200 with no framing controls
+No X-Frame-Options in any response header
+No Content-Security-Policy in any response header or HTML meta tag
+Google OAuth link confirmed in page source at /hq/site/auth?authclient=google
+Verified: curl -sk -D - https://watchdocs.indriverapp.com/ | grep -i "frame|csp|content-security" returns no results
+aman4ik
+ 
+closed the report and changed the status to Informative. 
+May 25, 2026, 8:07am UTC
+
+Thank you for reporting this issue.
+The issue that you describe in your report is listed on our program page.
+Please make sure you read and understand our program page before submitting vulnerabilities.
